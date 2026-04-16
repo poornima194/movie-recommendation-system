@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Movie Dashboard</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { background:#0d1117; color:#ffffff; }
+
+.sidebar {
+width:240px; height:100vh; position:fixed;
+background:#161b22; padding:20px;
+}
+
+.sidebar h4 { color:#58a6ff; }
+
+.sidebar button {
+margin-bottom:10px;
+background:#21262d;
+color:#ffffff;
+border:none;
+}
+
+.sidebar button:hover {
+background:#30363d;
+}
+
+.content {
+margin-left:260px;
+padding:20px;
+}
+
+.card {
+background:#161b22;
+border:1px solid #30363d;
+padding:20px;
+margin-bottom:20px;
+border-radius:10px;
+}
+
+.card h4 {
+color:#58a6ff;
+font-weight:bold;
+}
+
+input, select {
+background:#ffffff !important;
+color:#000000 !important;
+border:1px solid #ccc !important;
+font-weight:bold;
+}
+
+.btn-success {
+background:#28a745;
+border:none;
+font-weight:bold;
+}
+
+.table {
+    background:#161b22;
+    color:#ffffff;
+}
+
+.table th {
+    background:#ffffff;
+    color:#000000;
+}
+
+.table td {
+    background:#161b22;
+    color:#ffffff;
+    font-weight:500;
+}
+
+li {
+color:#ffffff;
+font-size:16px;
+margin-bottom:8px;
+}
+
+.star {
+color:#f1c40f;
+font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h4>🎬 MovieDB</h4>
+
+<button class="btn w-100" onclick="showUsers()">Users</button>
+<button class="btn w-100" onclick="showMovies()">Movies</button>
+<button class="btn w-100" onclick="showRatings()">Add Rating</button>
+
+<hr>
+
+<button class="btn w-100" onclick="loadTop()">Top Movies</button>
+<button class="btn w-100" onclick="loadGenres()">Genres</button>
+<button class="btn w-100" onclick="loadTrending()">Trending</button>
+<button class="btn w-100" onclick="loadUsersStats()">User Stats</button>
+<button class="btn w-100" onclick="loadRecommend()">Recommend</button>
+<button class="btn w-100" onclick="loadCharts()">Charts</button>
+</div>
+
+<div class="content">
+<h2>Dashboard</h2>
+<div id="main"></div>
+</div>
+
+<script>
+const BASE="http://localhost:8080";
+
+function showUsers(){
+document.getElementById("main").innerHTML=`
+<div class="card">
+<h4>Add User</h4>
+<input id="name" class="form-control mb-2" placeholder="Name">
+<input id="age" class="form-control mb-2" placeholder="Age">
+<button onclick="addUser()" class="btn btn-success">Add User</button>
+</div>
+
+<div class="card">
+<h4>Users Table</h4>
+<table class="table">
+<thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Action</th></tr></thead>
+<tbody id="users"></tbody>
+</table>
+</div>`;
+loadUsers();
+}
+
+function addUser(){
+let nameVal = document.getElementById("name").value;
+let ageVal = document.getElementById("age").value;
+
+if(nameVal === "" || ageVal === ""){
+    alert("Please fill all fields");
+    return;
+}
+
+fetch(BASE+"/users",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+name: nameVal,
+age: ageVal
+})
+})
+.then(()=>loadUsers());
+}
+
+function loadUsers(){
+fetch(BASE+"/users")
+.then(r=>r.json())
+.then(data=>{
+let html="";
+data.forEach(u=>{
+html+=`<tr>
+<td>${u.user_id}</td>
+<td><input id="name${u.user_id}" value="${u.name}"></td>
+<td><input id="age${u.user_id}" value="${u.age}"></td>
+<td>
+<button onclick="updateUser(${u.user_id})" class="btn btn-warning btn-sm">Update</button>
+<button onclick="deleteUser(${u.user_id})" class="btn btn-danger btn-sm">Delete</button>
+</td>
+</tr>`;
+});
+users.innerHTML=html;
+});
+}
+
+function updateUser(id){
+fetch(BASE+"/users/"+id,{method:"PUT",headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+name:document.getElementById("name"+id).value,
+age:document.getElementById("age"+id).value
+})}).then(()=>loadUsers());
+}
+
+function deleteUser(id){
+fetch(BASE+"/users/"+id,{method:"DELETE"}).then(()=>loadUsers());
+}
+
+function showMovies(){
+document.getElementById("main").innerHTML=`
+<div class="card">
+<h4>Add Movie</h4>
+<input id="title" class="form-control mb-2" placeholder="Title">
+<input id="genre" class="form-control mb-2" placeholder="Genre">
+<button onclick="addMovie()" class="btn btn-success">Add Movie</button>
+</div>
+
+<div class="card">
+<h4>Movies Table</h4>
+<table class="table">
+<thead><tr><th>ID</th><th>Title</th><th>Genre</th><th>Action</th></tr></thead>
+<tbody id="movies"></tbody>
+</table>
+</div>`;
+loadMovies();
+}
+
+function addMovie(){
+fetch(BASE+"/movies",{method:"POST",headers:{"Content-Type":"application/json"},
+body:JSON.stringify({title:title.value,genre:genre.value})})
+.then(()=>loadMovies());
+}
+
+function loadMovies(){
+fetch(BASE+"/movies")
+.then(r=>r.json())
+.then(data=>{
+let html="";
+data.forEach(m=>{
+html+=`<tr>
+<td>${m.movie_id}</td>
+<td>${m.title}</td>
+<td>${m.genre}</td>
+<td><button onclick="deleteMovie(${m.movie_id})" class="btn btn-danger btn-sm">Delete</button></td>
+</tr>`;
+});
+movies.innerHTML=html;
+});
+}
+
+function deleteMovie(id){
+fetch(BASE+"/movies/"+id,{method:"DELETE"}).then(()=>loadMovies());
+}
+function showRatings(){
+main.innerHTML=`
+<div class="card">
+<h4>Add Rating</h4>
+<select id="userSelect" class="form-control mb-2"></select>
+<select id="movieSelect" class="form-control mb-2"></select>
+<input id="rating" type="number" class="form-control mb-2">
+<button onclick="addRating()" class="btn btn-success">Submit</button>
+</div>`;
+loadUsersDropdown();
+loadMoviesDropdown();
+}
+
+function loadUsersDropdown(){
+fetch(BASE+"/users").then(r=>r.json()).then(data=>{
+let html="";
+data.forEach(u=>html+=`<option value="${u.user_id}">${u.name}</option>`);
+document.getElementById("userSelect").innerHTML=html;
+});
+}
+
+function loadMoviesDropdown(){
+fetch(BASE+"/movies").then(r=>r.json()).then(data=>{
+let html="";
+data.forEach(m=>html+=`<option value="${m.movie_id}">${m.title}</option>`);
+document.getElementById("movieSelect").innerHTML=html;
+});
+}
+
+function addRating(){
+let userId=document.getElementById("userSelect").value;
+let movieId=document.getElementById("movieSelect").value;
+let ratingVal=document.getElementById("rating").value;
+
+if(ratingVal===""){ alert("Enter rating"); return; }
+
+fetch(BASE+"/ratings",{method:"POST",headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+user_id:parseInt(userId),
+movie_id:parseInt(movieId),
+rating:parseFloat(ratingVal)
+})}).then(()=>alert("Rating added"));
+}
+
+
+
+function loadTop(){
+main.innerHTML=`<div class="card"><h4>Top Movies</h4><ul id="data"></ul></div>`;
+fetch(BASE+"/reports/top").then(r=>r.json()).then(d=>{
+d.forEach(m=>data.innerHTML+=`<li>${m.title} ⭐ ${m.avg_rating}</li>`);
+});
+}
+
+function loadGenres(){
+main.innerHTML=`<div class="card"><h4>Genres</h4><ul id="data"></ul></div>`;
+fetch(BASE+"/reports/genres").then(r=>r.json()).then(d=>{
+d.forEach(g=>data.innerHTML+=`<li>${g.genre} 🎭 ${g.total_views}</li>`);
+});
+}
+
+function loadTrending(){
+main.innerHTML=`<div class="card"><h4>Trending</h4><ul id="data"></ul></div>`;
+fetch(BASE+"/reports/trending").then(r=>r.json()).then(d=>{
+d.forEach(m=>data.innerHTML+=`<li>${m.title} 🔥 ${m.views}</li>`);
+});
+}
+
+function loadUsersStats(){
+main.innerHTML=`<div class="card"><h4>User Stats</h4><ul id="data"></ul></div>`;
+fetch(BASE+"/reports/users").then(r=>r.json()).then(d=>{
+d.forEach(u=>data.innerHTML+=`<li>${u.name} → ${u.total_watched}</li>`);
+});
+}
+
+function loadRecommend(){
+let id=prompt("Enter Movie ID:");
+fetch(BASE+"/reports/recommend/"+id).then(r=>r.json()).then(d=>{
+let html="<div class='card'><h4>Recommendations</h4><ul>";
+d.forEach(r=>html+=`<li>Movie ${r.movie_id} ⭐ ${r.score}</li>`);
+html+="</ul></div>";
+main.innerHTML=html;
+});
+}
+
+function loadCharts(){
+main.innerHTML=`<div class="card"><canvas id="c1"></canvas></div>
+<div class="card"><canvas id="c2"></canvas></div>`;
+
+fetch(BASE+"/reports/top").then(r=>r.json()).then(d=>{
+new Chart(c1,{type:'bar',data:{labels:d.map(x=>x.title),
+datasets:[{data:d.map(x=>x.avg_rating)}]}});
+});
+
+fetch(BASE+"/reports/genres").then(r=>r.json()).then(d=>{
+new Chart(c2,{type:'pie',data:{labels:d.map(x=>x.genre),
+datasets:[{data:d.map(x=>x.total_views)}]}});
+});
+}
+</script>
+
+</body>
+</html>
